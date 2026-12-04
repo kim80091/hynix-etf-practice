@@ -626,15 +626,16 @@ Chart.register({id:'ann',afterDraw(chart){
       ctx.fillStyle=a.color||'#fff';
       ctx.textBaseline='middle';
       ctx.fillText(a.text,bx+padX,by+boxH/2+1);
-    }else if(a.t==='bs'){ // 내 매수(B)·매도(S): 끝이 캔들을 향한 오각형 + 글자 (B: 캔들 아래, S: 캔들 위)
-      const cx=x.getPixelForValue(a.xi),py=y.getPixelForValue(a.yi),gap=0; // 끝(뾰족한 곳)이 체결 가격에 닿도록
-      const w=G.bw/2,dir=a.buy?1:-1,tipY=py+dir*gap,shY=tipY+dir*G.btip,endY=tipY+dir*G.bh;
-      ctx.beginPath();ctx.moveTo(cx,tipY);ctx.lineTo(cx+w,shY);ctx.lineTo(cx+w,endY);ctx.lineTo(cx-w,endY);ctx.lineTo(cx-w,shY);ctx.closePath();
-      ctx.fillStyle='rgba(255,255,255,0.82)';ctx.fill();   // 뒤의 선·캔들이 비쳐 보이도록 약간 투명
+    }else if(a.t==='bs'){ // 내 매수(B)·매도(S): 체결한 가격의 정확한 높이에 배지의 세로 중심을 맞춤 (맨 위에 그려짐)
+      const cx=x.getPixelForValue(a.xi),py=y.getPixelForValue(a.yi);
+      const w=G.bw/2,h=G.bh*0.5;
+      ctx.beginPath();ctx.rect(cx-w,py-h,w*2,h*2);
+      ctx.fillStyle='rgba(255,255,255,0.9)';ctx.fill();
       ctx.lineWidth=G.bline;ctx.lineJoin='miter';ctx.strokeStyle=a.cl;ctx.stroke();
+      ctx.beginPath();ctx.moveTo(cx-w,py);ctx.lineTo(cx-w-4,py);ctx.stroke(); // 체결 가격 눈금
       ctx.fillStyle=a.cl;ctx.font='bold '+G.bfont+'px -apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif';
       ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(a.buy?'B':'S',cx,(shY+endY)/2+0.5);
+      ctx.fillText(a.buy?'B':'S',cx,py+0.5);
       ctx.textAlign='start';
     }else if(a.t==='arrow'){
       const px_=x.getPixelForValue(a.xi),py=y.getPixelForValue(a.yi),sz=G.sz*(a.scale||1);
