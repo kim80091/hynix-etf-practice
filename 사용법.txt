@@ -1,0 +1,40 @@
+[hynix-etf-practice : VS Code 로 올리기]
+
+■ 처음 한 번만 (준비)
+1. Git 과 Node.js 가 설치되어 있어야 합니다. (npx wrangler 쓰시면 Node 는 이미 있을 거예요)
+2. 저장소를 PC 로 받습니다. PowerShell 에서:
+     cd C:\Users\David\Desktop
+     git clone https://github.com/kim80091/hynix-etf-practice.git
+3. 이 압축파일 안의 파일 5개를 받은 폴더(hynix-etf-practice)에 덮어씁니다.
+     index.html / data.js / update.js / 올리기.bat / .gitignore
+   (사용법.txt 는 넣어도 되고 안 넣어도 됩니다)
+4. VS Code 로 그 폴더를 엽니다. (파일 > 폴더 열기)
+5. 올리기.bat 을 더블클릭하면 첫 업로드가 됩니다. (처음엔 엑셀 읽는 도구를 자동 설치해서 1분 정도 걸려요)
+   * GitHub 로그인 창이 뜨면 한 번 로그인하세요.
+
+■ 평소 쓰는 법
+[A] 앱 기능이 바뀌었을 때 (제가 index.html 을 드릴 때)
+    → 받은 index.html 을 폴더에 덮어쓰기 → 올리기.bat 더블클릭. 끝.
+    (데이터는 data.js 에 따로 있어서 다시 합칠 필요 없어요)
+
+[B] 새 데이터를 받았을 때 (HTS xls)
+    → xls 를 폴더 안 [엑셀넣는곳] 에 넣기 → 올리기.bat 더블클릭. 끝.
+    (자동으로 data.js 에 합치고 GitHub 에 올립니다. 쓴 xls 는 [엑셀넣는곳\완료] 로 옮겨져요)
+    * 파일 이름에 KODEX 또는 SOL(인버스) 글자가 있어야 종목을 구분합니다. (HTS 기본 이름 그대로면 OK)
+
+[C] 둘 다 바뀌었을 때
+    → index.html 덮어쓰고, xls 도 넣고, 올리기.bat 한 번. 끝.
+
+■ 올린 뒤
+    1~2분 뒤 https://kim80091.github.io/hynix-etf-practice/?v=숫자 로 여세요.
+    (숫자는 제가 알려드리는 새 번호. 그 번호가 제목 옆 버전과 같으면 최신입니다)
+    index.html 과 data.js 모두 같은 ?v= 번호로 새로 받아옵니다.
+
+■ VS Code 에서 직접 하고 싶으면 (bat 대신)
+    왼쪽 소스 제어(가지 모양) → 변경사항 + → 메시지 입력 → 커밋 → 변경 내용 동기화.
+    (엑셀 합치기는 터미널에서 node update.js)
+
+■ 참고
+    - PC 에서 앱 안의 "데이터 갱신(PC)" 버튼도 그대로 있어요. 이제는 data.js 만 내려받습니다.
+      (받은 data.js 를 폴더에 덮어쓰고 올리기.bat)
+    - data.js 를 못 찾으면 화면에 안내 문구가 나옵니다. 두 파일은 항상 같은 폴더에 있어야 해요.
