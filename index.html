@@ -150,7 +150,7 @@ button:active{transform:scale(.94);filter:brightness(.9);box-shadow:inset 0 1px 
 
 <div id="overlay"><div class="spin"></div><div id="ovmsg">로딩 중...</div></div>
 
-<div class="pgtitle">SK하이닉스 레버리지 · 인버스2X 1분봉 매매 연습 <span class="ver" title="GitHub에 올린 뒤 주소 끝 ?v= 숫자와 같으면 최신 파일입니다">v55 · 12-30 23:34</span></div>
+<div class="pgtitle">SK하이닉스 레버리지 · 인버스2X 1분봉 매매 연습 <span class="ver" title="GitHub에 올린 뒤 주소 끝 ?v= 숫자와 같으면 최신 파일입니다">v57 · 12-30 23:50</span></div>
 
 <details id="ldwrap" class="ldwrap"><summary>📂 데이터 교체 (선택) <span id="dataInfo" class="info"></span></summary>
 <div id="loader">
@@ -1890,6 +1890,22 @@ function mergeTicker(k,minFiles,secFiles,rep){
   return {E1,S1};
 }
 
+// 점검: KODEX·SOL 중 한쪽이라도 그날 1분봉이 280개 이하인 날은 두 종목 모두에서 제외 (정상 하루 ≈ 380개)
+function dropShortDays(newE,newS,rep){
+  const MIN=280,cnt={};
+  for(const k of ['K','S'])for(const r of newE[k].rows){const d=r[0].slice(0,10);(cnt[d]||(cnt[d]={K:0,S:0}))[k]++;}
+  const bad=Object.keys(cnt).filter(d=>cnt[d].K<=MIN||cnt[d].S<=MIN).sort();
+  if(!bad.length)return;
+  const bs=new Set(bad);
+  for(const k of ['K','S']){
+    newE[k]={name:newE[k].name,rows:newE[k].rows.filter(r=>!bs.has(r[0].slice(0,10)))};
+    const days={};for(const d of Object.keys(newS[k].days))if(!bs.has(d))days[d]=newS[k].days[d];
+    newS[k]={name:newS[k].name,days};
+  }
+  rep.push('■ 데이터가 부족해 제외한 날 (KODEX 또는 SOL 1분봉이 '+MIN+'개 이하)');
+  bad.forEach(d=>rep.push('  '+d+' — KODEX '+cnt[d].K+'개 · SOL '+cnt[d].S+'개'));
+}
+
 go.addEventListener('click',async()=>{
   go.disabled=true;
   try{
@@ -1902,6 +1918,7 @@ go.addEventListener('click',async()=>{
       if(!mf.length&&!sf.length){rep.push('■ '+(k==='K'?'KODEX':'SOL')+': 새 파일 없음 → 그대로 유지');continue;}
       const r=mergeTicker(k,mf,sf,rep);newE[k]=r.E1;newS[k]=r.S1;
     }
+    dropShortDays(newE,newS,rep);
     const notes=parsed.flatMap(p=>p.notes.map(n=>p.name+': '+n));
     if(notes.length){rep.push('');rep.push('주의');notes.forEach(n=>rep.push('  '+n));}
     const text='window.HXP_EMBEDDED='+JSON.stringify(newE)+';\nwindow.HXP_SEC='+JSON.stringify(newS)+';\n';

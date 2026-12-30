@@ -3,7 +3,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const XLSX=require('xlsx');
-const DIR=__dirname,IN=path.join(DIR,'엑셀넣는곳'),DONE=path.join(IN,'완료'),DATA=path.join(DIR,'data.js');
+const DIR=__dirname,IN=path.join(DIR,'엑셀넣는곳'),DATA=path.join(DIR,'data.js');
 const window={};
 { // 기존 data.js 읽기
   if(!fs.existsSync(DATA)){console.log('✖ data.js 가 없어요. 이 폴더에 data.js 가 있어야 합니다.');process.exit(1);}
@@ -145,9 +145,26 @@ function mergeTicker(k,minFiles,secFiles,rep){
 }
 
 
+
+// 점검: KODEX·SOL 중 한쪽이라도 그날 1분봉이 280개 이하인 날은 두 종목 모두에서 제외 (정상 하루 ≈ 380개)
+function dropShortDays(newE,newS,rep){
+  const MIN=280,cnt={};
+  for(const k of ['K','S'])for(const r of newE[k].rows){const d=r[0].slice(0,10);(cnt[d]||(cnt[d]={K:0,S:0}))[k]++;}
+  const bad=Object.keys(cnt).filter(d=>cnt[d].K<=MIN||cnt[d].S<=MIN).sort();
+  if(!bad.length)return;
+  const bs=new Set(bad);
+  for(const k of ['K','S']){
+    newE[k]={name:newE[k].name,rows:newE[k].rows.filter(r=>!bs.has(r[0].slice(0,10)))};
+    const days={};for(const d of Object.keys(newS[k].days))if(!bs.has(d))days[d]=newS[k].days[d];
+    newS[k]={name:newS[k].name,days};
+  }
+  rep.push('■ 데이터가 부족해 제외한 날 (KODEX 또는 SOL 1분봉이 '+MIN+'개 이하)');
+  bad.forEach(d=>rep.push('  '+d+' — KODEX '+cnt[d].K+'개 · SOL '+cnt[d].S+'개'));
+}
+
 // ── 실행 ──
 if(!fs.existsSync(IN))fs.mkdirSync(IN,{recursive:true});
-const files=fs.readdirSync(IN).filter(f=>/\.xlsx?$/i.test(f)&&!f.startsWith('~$'));
+const files=fs.readdirSync(IN).filter(f=>/\.xlsx?$/i.test(f)&&!f.startsWith('~$')).sort((a,b)=>fs.statSync(path.join(IN,a)).mtimeMs-fs.statSync(path.join(IN,b)).mtimeMs); // 오래된 파일부터 합쳐서, 같은 시각이면 나중에 받은 파일 값이 남음
 if(!files.length){console.log('새 엑셀 파일이 없어서 데이터는 그대로 둡니다.');process.exit(0);}
 const parsed=[];
 for(const f of files){
@@ -170,12 +187,8 @@ for(const k of ['K','S']){
   if(!mf.length&&!sf.length){rep.push('■ '+(k==='K'?'KODEX':'SOL')+': 새 파일 없음 → 그대로 유지');continue;}
   const r=mergeTicker(k,mf,sf,rep);newE[k]=r.E1;newS[k]=r.S1;
 }
+  dropShortDays(newE,newS,rep);
 console.log(rep.join('\n'));
 const text='window.HXP_EMBEDDED='+JSON.stringify(newE)+';\nwindow.HXP_SEC='+JSON.stringify(newS)+';\n';
 fs.writeFileSync(DATA+'.tmp',text);fs.renameSync(DATA+'.tmp',DATA);
-if(!fs.existsSync(DONE))fs.mkdirSync(DONE,{recursive:true});
-for(const p of parsed){
-  let dst=path.join(DONE,p.name);if(fs.existsSync(dst))dst=path.join(DONE,Date.now()+'_'+p.name);
-  fs.renameSync(path.join(IN,p.name),dst);
-}
-console.log('\n✔ data.js 를 갱신했어요 ('+(text.length/1048576).toFixed(1)+'MB). 사용한 엑셀은 엑셀넣는곳\\완료 로 옮겼어요.');
+console.log('\n✔ data.js 를 갱신했어요 ('+(text.length/1048576).toFixed(1)+'MB). 엑셀 파일은 그대로 두었어요(계속 쌓아 두면 됩니다).');
