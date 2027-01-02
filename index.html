@@ -150,7 +150,7 @@ button:active{transform:scale(.94);filter:brightness(.9);box-shadow:inset 0 1px 
 
 <div id="overlay"><div class="spin"></div><div id="ovmsg">로딩 중...</div></div>
 
-<div class="pgtitle">SK하이닉스 레버리지 · 인버스2X 1분봉 매매 연습 <span class="ver" title="GitHub에 올린 뒤 주소 끝 ?v= 숫자와 같으면 최신 파일입니다">v57 · 12-30 23:50</span></div>
+<div class="pgtitle">SK하이닉스 레버리지 · 인버스2X 1분봉 매매 연습 <span class="ver" title="GitHub에 올린 뒤 주소 끝 ?v= 숫자와 같으면 최신 파일입니다">v59 · 01-02 22:54</span></div>
 
 <details id="ldwrap" class="ldwrap"><summary>📂 데이터 교체 (선택) <span id="dataInfo" class="info"></span></summary>
 <div id="loader">
@@ -288,9 +288,16 @@ const WORKER='https://candle-practice-1min.kim80091.workers.dev'; // AI 분석 �
 const FEE=0;              // 매매 수수료·거래세 없음 (SK하이닉스 단일종목 ETF). 수수료를 반영하려면 왕복 비율로 (예: 0.0003 = 0.03%)
 const YW=(window.innerWidth<760)?58:70; // 가격축 폭 (폰은 좁게)
 const VP=8;                // 오른쪽 여유 칸
-const ZOOMS=[20,30,45,60,90,120,180,240]; // 한 화면에 보이는 봉 수 단계 (확대할수록 적게)
+const ZOOMS=[10,20,30,45,60,90,120,180,240]; // 한 화면에 보이는 봉 수 단계 (확대할수록 적게)
 let VIS=60;                // 지금 한 화면에 보이는 봉 수 (확대/축소 버튼으로 바뀜)
-try{const z=parseInt(localStorage.getItem('hxp_vis'),10);if(ZOOMS.indexOf(z)>=0)VIS=z;}catch(e){}
+// 가로 봉 수는 두 곳(localStorage + 쿠키)에 저장: 같은 github.io 주소의 다른 앱이 저장소를 비워도 이 앱 설정은 남도록
+const CK_PATH=location.pathname.replace(/[^\/]*$/,'')||'/';
+function ckSet(k,v){try{document.cookie=k+'='+encodeURIComponent(v)+';path='+CK_PATH+';max-age=31536000;SameSite=Lax';}catch(e){}}
+function ckGet(k){try{const m=document.cookie.match(new RegExp('(?:^|; )'+k+'=([^;]*)'));return m?decodeURIComponent(m[1]):null;}catch(e){return null;}}
+function saveVis(v){try{localStorage.setItem('hxp_vis',String(v));}catch(e){}ckSet('hxp_vis',v);}
+try{let z=NaN;try{z=parseInt(localStorage.getItem('hxp_vis'),10);}catch(e){}
+  if(ZOOMS.indexOf(z)<0)z=parseInt(ckGet('hxp_vis'),10);
+  if(ZOOMS.indexOf(z)>=0){VIS=z;saveVis(z);}}catch(e){}
 const TAIL_VISIBLE=20;    // 시작 시 전일 마지막 몇 칸을 미리 보여줄지
 const BAND=0.13;          // 가격차트 하단에 신호 막대 3개를 그리는 영역 비율
 const KEYS=['K','S'];
@@ -1337,7 +1344,7 @@ function yStepAll(dir){ // dir=+1: 확대(가격 범위 좁게), -1: 축소(넓�
 function prefixFor(v){return Math.max(TAIL_VISIBLE,v-40);}
 function setZoom(v){
   VIS=v;
-  try{localStorage.setItem('hxp_vis',String(v));}catch(e){}
+  saveVis(v);
   KEYS.forEach(k=>{
     [I[k].pc,I[k].by].forEach(c=>{c.options.scales.x.max=VIS+VP-1;});
   });
@@ -1698,6 +1705,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 document.getElementById('btnClearSaved').onclick=()=>{
   if(!confirm('이 기기(브라우저)에 저장된 데이터·설정을 모두 지우고 처음 상태로 되돌릴까요?\n(앱에 내장된 데이터는 그대로 남아요)'))return;
   try{Object.keys(localStorage).filter(k=>k.indexOf('hxp_')===0).forEach(k=>localStorage.removeItem(k));}catch(e){}
+  try{document.cookie='hxp_vis=;path='+CK_PATH+';max-age=0';}catch(e){}
   location.reload();
 };
 
